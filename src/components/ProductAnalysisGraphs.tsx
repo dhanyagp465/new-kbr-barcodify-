@@ -6,7 +6,8 @@ import {
 import { motion } from "framer-motion";
 import type { ProductData } from "@/lib/openFoodFacts";
 import type { AnalysisResult } from "@/lib/ingredientAnalysis";
-import { Activity, Droplets, Zap, Flame, ShieldAlert } from "lucide-react";
+import { Activity, Droplets, Zap, Flame, ShieldAlert, List, Scale, Beaker, Leaf } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 
 interface ProductAnalysisGraphsProps {
   product: ProductData;
@@ -23,13 +24,13 @@ const PIE_COLORS = [
 ];
 
 const ProductAnalysisGraphs = ({ product, analysis }: ProductAnalysisGraphsProps) => {
-  if (!product || !product.nutriments || !analysis) {
+  if (!product || !analysis) {
     return null;
   }
 
-  const n = product.nutriments;
+  const n: any = product.nutriments || {};
 
-  // 1. Health Profile Pie Data - Ensure no NaN or undefined
+  // 1. Health Profile Pie Data
   const pieData = [
     { name: 'Health Score', value: Number(analysis.healthScore) || 0 },
     { name: 'Protein', value: Math.max(0, Math.min(10, (Number(n.proteins) || 0) / 2)) },
@@ -39,213 +40,202 @@ const ProductAnalysisGraphs = ({ product, analysis }: ProductAnalysisGraphsProps
     { name: 'Low Salt', value: Math.max(0, Math.max(0, 10 - (Number(n.salt) || 0) * 5)) },
   ];
 
-  // 3. Fat vs Protein Comparison
-  const macroComparison = [
-    { name: 'Fat', amount: Number(n.fat) || 0, fill: "hsl(var(--harmful))" },
-    { name: 'Protein', amount: Number(n.proteins) || 0, fill: "hsl(var(--safe))" },
-    { name: 'Carbs', amount: Number(n.carbohydrates) || 0, fill: "hsl(var(--moderate))" },
+  // 2. Macro Breakdown (Actual values)
+  const macroBreakdown = [
+    { name: 'Fat', value: Number(n.fat) || 0, color: "hsl(var(--harmful))" },
+    { name: 'Protein', value: Number(n.proteins) || 0, color: "hsl(var(--safe))" },
+    { name: 'Carbs', value: Number(n.carbohydrates) || 0, color: "hsl(var(--moderate))" },
   ];
 
-  // 4. Ingredient Risk Meter
+  const totalMacros = macroBreakdown.reduce((sum, item) => sum + item.value, 0) || 1;
+
+  // 3. Detailed Nutrient List for Table
+  const nutrientList = [
+    { label: "Energy", value: n.energy, unit: "kcal", dv: 2000, icon: Flame, color: "text-amber-500" },
+    { label: "Total Fat", value: n.fat, unit: "g", dv: 70, icon: Droplets, color: "text-blue-500" },
+    { label: "Saturated Fat", value: n.saturatedFat, unit: "g", dv: 20, icon: ShieldAlert, color: "text-red-500" },
+    { label: "Carbohydrates", value: n.carbohydrates, unit: "g", dv: 260, icon: Zap, color: "text-orange-500" },
+    { label: "Sugars", value: n.sugars, unit: "g", dv: 50, icon: Droplets, color: "text-pink-500" },
+    { label: "Fiber", value: n.fiber, unit: "g", dv: 30, icon: Leaf, color: "text-emerald-500" },
+    { label: "Proteins", value: n.proteins, unit: "g", dv: 50, icon: Activity, color: "text-safe" },
+    { label: "Salt", value: n.salt, unit: "g", dv: 6, icon: Beaker, color: "text-indigo-500" },
+  ].filter(item => item.value !== undefined && item.value !== null);
+
+  // 4. Risk Percent calculation
   const harmfulCount = analysis.ingredients.filter(ing => ing.status === 'harmful').length;
   const totalCount = analysis.ingredients.length || 1;
   const riskPercent = (harmfulCount / totalCount) * 100;
 
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <div className="space-y-8 pb-10">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
         
-        {/* Pie Chart - Overall Health Profile */}
+        {/* Health Spectrum Pie */}
         <motion.div 
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="glass rounded-[2.5rem] border border-border/50 p-8 shadow-2xl relative overflow-hidden"
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="glass rounded-[2.5rem] border border-border/50 p-8 shadow-2xl"
         >
-          <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full -mr-16 -mt-16 blur-3xl" />
-          <h4 className="font-heading text-xl font-black text-foreground mb-6 flex items-center gap-3 tracking-tight">
+          <h4 className="font-heading text-xl font-black text-foreground mb-6 flex items-center gap-3">
             <Activity className="w-6 h-6 text-primary" /> Health Spectrum
           </h4>
-          <div className="h-[300px] w-full">
+          <div className="h-[250px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
                   data={pieData}
                   cx="50%"
-                  cy="45%"
+                  cy="50%"
                   innerRadius={60}
-                  outerRadius={100}
+                  outerRadius={80}
                   paddingAngle={5}
                   dataKey="value"
                   strokeWidth={0}
-                  animationBegin={200}
-                  animationDuration={1500}
                 >
                   {pieData.map((_, index) => (
-                    <Cell key={`cell-${index}`} fill={PIE_COLORS[index % PIE_COLORS.length]} className="hover:opacity-80 transition-opacity cursor-pointer" />
+                    <Cell key={`cell-${index}`} fill={PIE_COLORS[index % PIE_COLORS.length]} />
                   ))}
                 </Pie>
                 <Tooltip
-                  contentStyle={{
-                    backgroundColor: 'rgba(255, 255, 255, 0.1)',
-                    backdropFilter: 'blur(12px)',
-                    borderRadius: '20px',
-                    border: '1px solid rgba(255, 255, 255, 0.1)',
-                    fontSize: '12px',
-                    fontWeight: 'bold',
-                    boxShadow: '0 20px 40px rgba(0,0,0,0.1)'
-                  }}
-                  itemStyle={{ color: 'hsl(var(--foreground))' }}
-                  formatter={(value: number) => [`${value.toFixed(1)} / 10`, 'Strength']}
-                />
-                <Legend
-                  verticalAlign="bottom"
-                  iconType="circle"
-                  iconSize={10}
-                  wrapperStyle={{ fontSize: '10px', fontWeight: '900', textTransform: 'uppercase', letterSpacing: '0.1em', paddingTop: '20px' }}
+                  contentStyle={{ backgroundColor: 'rgba(0,0,0,0.8)', borderRadius: '15px', border: 'none' }}
+                  itemStyle={{ color: '#fff' }}
                 />
               </PieChart>
             </ResponsiveContainer>
           </div>
-        </motion.div>
-
-        {/* Fat vs Protein Comparison */}
-        <motion.div 
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ delay: 0.1 }}
-          className="glass rounded-[2.5rem] border border-border/50 p-8 shadow-2xl relative overflow-hidden"
-        >
-          <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full -mr-16 -mt-16 blur-3xl" />
-          <h4 className="font-heading text-xl font-black text-foreground mb-6 flex items-center gap-3 tracking-tight">
-            <Zap className="w-6 h-6 text-primary" /> Macronutrients
-          </h4>
-          <div className="h-[270px] w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={macroComparison} layout="vertical" margin={{ left: 20, right: 30, top: 10 }}>
-                <XAxis type="number" hide />
-                <YAxis 
-                  dataKey="name" 
-                  type="category" 
-                  tick={{ fill: "hsl(var(--foreground))", fontWeight: '900', fontSize: 10 }} 
-                  axisLine={false} 
-                  tickLine={false} 
-                />
-                <Tooltip 
-                  cursor={{ fill: 'rgba(var(--primary), 0.05)' }}
-                  contentStyle={{ 
-                    backgroundColor: 'rgba(255, 255, 255, 0.1)', 
-                    backdropFilter: 'blur(12px)', 
-                    borderRadius: '20px', 
-                    border: '1px solid rgba(255, 255, 255, 0.1)',
-                    boxShadow: '0 20px 40px rgba(0,0,0,0.1)'
-                  }}
-                  itemStyle={{ color: 'hsl(var(--foreground))', fontWeight: 'bold' }}
-                />
-                <Bar dataKey="amount" radius={[0, 15, 15, 0]} barSize={35} animationDuration={2000}>
-                  {macroComparison.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.fill} className="hover:opacity-80 transition-opacity" />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
+          <div className="grid grid-cols-2 gap-4 mt-4">
+             {pieData.map((item, i) => (
+               <div key={item.name} className="flex items-center gap-2">
+                 <div className="w-2 h-2 rounded-full" style={{ backgroundColor: PIE_COLORS[i % PIE_COLORS.length] }} />
+                 <span className="text-[10px] font-black uppercase text-muted-foreground">{item.name}</span>
+               </div>
+             ))}
           </div>
-          <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest text-center mt-4 opacity-50">Values in grams per 100g</p>
         </motion.div>
 
+        {/* Macro Composition Bar */}
+        <motion.div 
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.1 }}
+          className="glass rounded-[2.5rem] border border-border/50 p-8 shadow-2xl"
+        >
+          <h4 className="font-heading text-xl font-black text-foreground mb-8 flex items-center gap-3">
+            <Scale className="w-6 h-6 text-primary" /> Macro Composition
+          </h4>
+          <div className="space-y-6">
+            {macroBreakdown.map((macro) => {
+              const percent = ((macro.value / totalMacros) * 100).toFixed(1);
+              return (
+                <div key={macro.name} className="space-y-2">
+                  <div className="flex justify-between items-end">
+                    <span className="text-xs font-black uppercase tracking-widest text-muted-foreground">{macro.name}</span>
+                    <span className="text-sm font-black text-foreground">{macro.value}g <span className="text-[10px] text-muted-foreground ml-1">({percent}%)</span></span>
+                  </div>
+                  <div className="h-3 w-full bg-muted/30 rounded-full overflow-hidden">
+                    <motion.div 
+                      initial={{ width: 0 }}
+                      animate={{ width: `${percent}%` }}
+                      transition={{ duration: 1, ease: "easeOut" }}
+                      className="h-full rounded-full"
+                      style={{ backgroundColor: macro.color }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </motion.div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        
-        {/* Sugar Level Gauge */}
-        <motion.div 
-          whileHover={{ y: -5 }}
-          className="glass rounded-[2rem] border border-border/50 p-6 shadow-xl relative overflow-hidden group"
-        >
-          <div className="absolute top-0 right-0 w-24 h-24 bg-blue-500/5 rounded-full -mr-12 -mt-12 blur-2xl group-hover:scale-150 transition-transform duration-700" />
-          <h4 className="font-heading text-[10px] font-black text-muted-foreground mb-4 flex items-center gap-2 uppercase tracking-[0.2em]">
-            <Droplets className="w-4 h-4 text-blue-500" /> Sugar Level
+      {/* Detailed Nutrition Table */}
+      <motion.div 
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.2 }}
+        className="glass rounded-[2.5rem] border border-border/50 p-8 shadow-2xl overflow-hidden"
+      >
+        <div className="flex items-center justify-between mb-8">
+          <h4 className="font-heading text-xl font-black text-foreground flex items-center gap-3">
+            <List className="w-6 h-6 text-primary" /> Detailed Nutrients
           </h4>
-          <div className="flex flex-col items-center">
-            <div className="text-4xl font-black text-foreground mb-2 flex items-baseline gap-1">
-              {n.sugars?.toFixed(1) || 0}
-              <span className="text-sm font-black text-muted-foreground uppercase">g</span>
-            </div>
-            <div className="w-full h-2.5 bg-muted/30 rounded-full mt-4 overflow-hidden border border-white/5">
-              <motion.div 
-                initial={{ width: 0 }}
-                animate={{ width: `${Math.min(100, ((n.sugars || 0) / 25) * 100)}%` }}
-                className={`h-full rounded-full shadow-[0_0_10px_rgba(0,0,0,0.2)] ${ (n.sugars || 0) > 12.5 ? 'bg-harmful' : (n.sugars || 0) > 5 ? 'bg-moderate' : 'bg-safe' }`}
-              />
-            </div>
-            <p className="text-[9px] text-muted-foreground mt-3 uppercase font-black tracking-widest opacity-40 text-center leading-tight">
-              Based on 25g daily reference intake
-            </p>
-          </div>
-        </motion.div>
+          <Badge variant="outline" className="rounded-xl px-4 py-1.5 font-black uppercase tracking-widest text-[10px] glass border-border/50">
+            Per 100g/ml
+          </Badge>
+        </div>
 
-        {/* Calories Progress */}
-        <motion.div 
-          whileHover={{ y: -5 }}
-          transition={{ delay: 0.1 }}
-          className="glass rounded-[2rem] border border-border/50 p-6 shadow-xl relative overflow-hidden group"
-        >
-          <div className="absolute top-0 right-0 w-24 h-24 bg-orange-500/5 rounded-full -mr-12 -mt-12 blur-2xl group-hover:scale-150 transition-transform duration-700" />
-          <h4 className="font-heading text-[10px] font-black text-muted-foreground mb-4 flex items-center gap-2 uppercase tracking-[0.2em]">
-            <Flame className="w-4 h-4 text-orange-500" /> Energy Content
-          </h4>
-          <div className="flex flex-col items-center">
-            <div className="text-4xl font-black text-foreground mb-2 flex items-baseline gap-1">
-              {n.energy || 0}
-              <span className="text-sm font-black text-muted-foreground uppercase">kcal</span>
-            </div>
-            <div className="w-full h-2.5 bg-muted/30 rounded-full mt-4 overflow-hidden border border-white/5">
-              <motion.div 
-                initial={{ width: 0 }}
-                animate={{ width: `${Math.min(100, ((n.energy || 0) / 500) * 100)}%` }}
-                className="h-full bg-orange-500 rounded-full shadow-[0_0_10px_rgba(0,0,0,0.2)]"
-              />
-            </div>
-            <p className="text-[9px] text-muted-foreground mt-3 uppercase font-black tracking-widest opacity-40 text-center leading-tight">
-              Approx. {( (n.energy || 0) / 20 ).toFixed(0)}% of typical daily needs
-            </p>
-          </div>
-        </motion.div>
-
-        {/* Risk Meter */}
-        <motion.div 
-          whileHover={{ y: -5 }}
-          transition={{ delay: 0.2 }}
-          className="glass rounded-[2rem] border border-border/50 p-6 shadow-xl relative overflow-hidden group"
-        >
-          <div className="absolute top-0 right-0 w-24 h-24 bg-red-500/5 rounded-full -mr-12 -mt-12 blur-2xl group-hover:scale-150 transition-transform duration-700" />
-          <h4 className="font-heading text-[10px] font-black text-muted-foreground mb-4 flex items-center gap-2 uppercase tracking-[0.2em]">
-            <ShieldAlert className="w-4 h-4 text-harmful" /> Risk Density
-          </h4>
-          <div className="flex flex-col items-center">
-            <div className={`text-4xl font-black mb-2 flex items-baseline gap-1 ${riskPercent > 50 ? 'text-harmful' : riskPercent > 20 ? 'text-moderate' : 'text-safe'}`}>
-              {riskPercent.toFixed(0)}
-              <span className="text-sm font-black opacity-60">%</span>
-            </div>
-            <div className="w-full h-2.5 bg-muted/30 rounded-full mt-4 overflow-hidden border border-white/5 relative">
-              <div className="absolute inset-0 flex">
-                <div className="h-full bg-safe/20 w-[30%]" />
-                <div className="h-full bg-moderate/20 w-[40%]" />
-                <div className="h-full bg-harmful/20 w-[30%]" />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-6">
+          {nutrientList.map((nut) => {
+            const dvPercent = Math.min(100, Math.round((Number(nut.value) / nut.dv) * 100));
+            return (
+              <div key={nut.label} className="group hover:bg-white/5 p-4 rounded-3xl transition-all border border-transparent hover:border-white/10">
+                <div className="flex items-center justify-between mb-3">
+                  <div className="flex items-center gap-3">
+                    <div className={`p-2.5 rounded-2xl bg-white/5 ${nut.color}`}>
+                      <nut.icon className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{nut.label}</p>
+                      <p className="text-lg font-black text-foreground">
+                        {Number(nut.value).toFixed(1)}<span className="text-xs font-bold ml-1 opacity-60 uppercase">{nut.unit}</span>
+                      </p>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Daily Value</p>
+                    <p className="text-sm font-black text-primary">{dvPercent}%</p>
+                  </div>
+                </div>
+                <div className="h-2 w-full bg-muted/30 rounded-full overflow-hidden">
+                  <motion.div 
+                    initial={{ width: 0 }}
+                    animate={{ width: `${dvPercent}%` }}
+                    transition={{ duration: 1, delay: 0.5 }}
+                    className="h-full bg-primary rounded-full shadow-[0_0_10px_rgba(var(--primary),0.5)]"
+                  />
+                </div>
               </div>
-              <motion.div 
-                className="absolute w-1.5 h-full bg-foreground shadow-[0_0_8px_white] z-10"
-                initial={{ left: "0%" }}
-                animate={{ left: `${riskPercent}%` }}
-                transition={{ duration: 1.5, ease: "backOut" }}
+            );
+          })}
+        </div>
+      </motion.div>
+
+      {/* Risk Meter */}
+      <motion.div 
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.3 }}
+        className="glass rounded-[2.5rem] border border-border/50 p-8 shadow-2xl relative overflow-hidden group"
+      >
+        <div className="absolute top-0 right-0 w-32 h-32 bg-red-500/5 rounded-full -mr-16 -mt-16 blur-3xl group-hover:scale-150 transition-transform duration-700" />
+        <div className="flex flex-col md:flex-row items-center gap-8 relative z-10">
+          <div className="w-24 h-24 rounded-full border-4 border-muted/20 flex items-center justify-center relative">
+            <ShieldAlert className={`w-10 h-10 ${riskPercent > 50 ? 'text-harmful' : riskPercent > 20 ? 'text-moderate' : 'text-safe'}`} />
+          </div>
+          <div className="flex-1 space-y-4">
+            <div className="flex justify-between items-end">
+              <h4 className="font-heading text-xl font-black text-foreground tracking-tight">Ingredient Risk Index</h4>
+              <span className={`text-lg font-black ${riskPercent > 50 ? 'text-harmful' : riskPercent > 20 ? 'text-moderate' : 'text-safe'}`}>{riskPercent.toFixed(0)}%</span>
+            </div>
+            <div className="h-4 w-full bg-muted/20 rounded-full overflow-hidden border border-border/30 relative">
+               <div className="absolute inset-0 flex">
+                <div className="h-full bg-safe/10 w-[30%]" />
+                <div className="h-full bg-moderate/10 w-[40%]" />
+                <div className="h-full bg-harmful/10 w-[30%]" />
+              </div>
+              <motion.div
+                initial={{ width: 0 }}
+                animate={{ width: `${riskPercent}%` }}
+                transition={{ duration: 1.5, ease: "easeOut" }}
+                className={`h-full rounded-full ${riskPercent > 50 ? 'bg-harmful' : riskPercent > 20 ? 'bg-moderate' : 'bg-safe'} shadow-[0_0_15px_rgba(0,0,0,0.3)]`}
               />
             </div>
-            <p className="text-[9px] text-muted-foreground mt-3 uppercase font-black tracking-widest opacity-40 text-center leading-tight">
-              Hazardous ingredient concentration
+            <p className="text-xs font-medium text-muted-foreground leading-relaxed">
+              Based on {harmfulCount} concerning ingredients detected. {riskPercent > 20 ? "Caution advised." : "Generally clean composition."}
             </p>
           </div>
-        </motion.div>
-
-      </div>
+        </div>
+      </motion.div>
     </div>
   );
 };
