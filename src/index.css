@@ -34,7 +34,7 @@
     --input: 140 18% 88%;
     --ring: 152 65% 32%;
 
-    --radius: 0.875rem;
+    --radius: 1.25rem;
 
     /* Traffic light tokens */
     --safe: 152 65% 32%;
@@ -51,83 +51,119 @@
     --gradient-coin: linear-gradient(135deg, hsl(43 96% 52%) 0%, hsl(38 90% 40%) 100%);
 
     /* Shadows */
-    --shadow-card: 0 4px 24px -4px hsl(150 15% 12% / 0.07), 0 1px 3px hsl(150 15% 12% / 0.04);
-    --shadow-card-hover: 0 12px 40px -6px hsl(152 65% 32% / 0.18), 0 2px 6px hsl(150 15% 12% / 0.06);
+    --shadow-card: 0 10px 40px -10px hsl(150 15% 12% / 0.08), 0 4px 10px -2px hsl(150 15% 12% / 0.03);
+    --shadow-card-hover: 0 20px 50px -12px hsl(152 65% 32% / 0.15), 0 8px 20px -6px hsl(150 15% 12% / 0.06);
     --shadow-hero: 0 24px 64px -16px hsl(152 65% 32% / 0.28);
-    --shadow-glow: 0 0 0 3px hsl(152 65% 32% / 0.15);
-    --shadow-coin: 0 4px 16px -2px hsl(43 96% 52% / 0.35);
+    --shadow-glow: 0 0 0 4px hsl(152 65% 32% / 0.15);
+    --shadow-coin: 0 10px 20px -5px hsl(43 96% 52% / 0.4);
 
     --font-heading: 'Plus Jakarta Sans', sans-serif;
     --font-body: 'DM Sans', sans-serif;
+  }
 
-    --sidebar-background: 0 0% 98%;
-    --sidebar-foreground: 240 5.3% 26.1%;
-    --sidebar-primary: 240 5.9% 10%;
-    --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 240 4.8% 95.9%;
-    --sidebar-accent-foreground: 240 5.9% 10%;
-    --sidebar-border: 220 13% 91%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
+  .dark {
+    --background: 150 20% 6%;
+    --foreground: 150 10% 98%;
+
+    --card: 150 20% 10%;
+    --card-foreground: 150 10% 98%;
+
+    --popover: 150 20% 10%;
+    --popover-foreground: 150 10% 98%;
+
+    --primary: 152 65% 45%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 150 15% 15%;
+    --secondary-foreground: 150 10% 98%;
+
+    --muted: 150 15% 15%;
+    --muted-foreground: 150 5% 65%;
+
+    --accent: 43 96% 52%;
+    --accent-foreground: 38 80% 20%;
+
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 150 15% 20%;
+    --input: 150 15% 20%;
+    --ring: 152 65% 45%;
+
+    /* Traffic light tokens (dark mode refined) */
+    --safe: 152 65% 45%;
+    --safe-light: 152 65% 15%;
+    --moderate: 43 96% 55%;
+    --moderate-light: 43 96% 15%;
+    --harmful: 0 84% 60%;
+    --harmful-light: 0 84% 15%;
+
+    --gradient-card: linear-gradient(180deg, hsl(150 20% 12%) 0%, hsl(150 20% 8%) 100%);
+    --shadow-card: 0 10px 40px -10px hsl(0 0% 0% / 0.4);
+    --shadow-card-hover: 0 20px 50px -12px hsl(152 65% 45% / 0.25);
   }
 }
 
 @layer base {
   * {
     @apply border-border;
+    transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground antialiased selection:bg-primary/20;
     font-family: var(--font-body);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-heading);
+    @apply tracking-tight font-bold;
   }
 }
 
-/* Scan line animation */
+/* Glassmorphism utility */
+.glass {
+  @apply bg-background/60 backdrop-blur-xl border-border/50;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  @apply bg-transparent;
+}
+::-webkit-scrollbar-thumb {
+  @apply bg-muted-foreground/20 rounded-full hover:bg-muted-foreground/30 transition-colors;
+}
+
+/* Animations */
 @keyframes scan-line {
-  0%   { top: 8%; }
-  50%  { top: 85%; }
-  100% { top: 8%; }
+  0%   { top: 8%; opacity: 0.2; }
+  50%  { top: 85%; opacity: 1; }
+  100% { top: 8%; opacity: 0.2; }
 }
 .animate-scan-line {
   position: absolute;
-  animation: scan-line 2s ease-in-out infinite;
+  animation: scan-line 2.5s ease-in-out infinite;
 }
 
-/* Coin burst */
-@keyframes coin-burst {
-  0%   { transform: scale(1); }
-  40%  { transform: scale(1.45); }
-  70%  { transform: scale(0.9); }
-  100% { transform: scale(1); }
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
 }
-.animate-coin-burst {
-  animation: coin-burst 0.55s cubic-bezier(.36,.07,.19,.97) both;
+.animate-float {
+  animation: float 6s ease-in-out infinite;
 }
 
-/* Pulse ring for scan button */
-@keyframes pulse-ring {
-  0%   { box-shadow: 0 0 0 0 hsl(152 65% 32% / 0.5); }
-  70%  { box-shadow: 0 0 0 18px hsl(152 65% 32% / 0); }
-  100% { box-shadow: 0 0 0 0 hsl(152 65% 32% / 0); }
+/* Smooth reveal */
+.reveal {
+  opacity: 0;
+  transform: translateY(20px);
+  animation: reveal 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
-.animate-pulse-ring {
-  animation: pulse-ring 2s ease-out infinite;
-}
-
-/* Traffic-light fill */
-@keyframes fill-bar {
-  from { width: 0%; }
-}
-
-/* Shine shimmer on cards */
-@keyframes shimmer {
-  from { background-position: -200% center; }
-  to   { background-position:  200% center; }
-}
-.shimmer {
-  background: linear-gradient(90deg, transparent 30%, hsl(0 0% 100% / 0.4) 50%, transparent 70%);
-  background-size: 200% auto;
-  animation: shimmer 1.8s linear infinite;
+@keyframes reveal {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }

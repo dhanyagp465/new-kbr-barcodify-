@@ -126,23 +126,69 @@ export function personalizeProduct(
 
 // Healthy Coins
 const COINS_KEY = "barcodeify.coins";
+const EARNED_KEY = "barcodeify.coinsEarned";
+const REDEEMED_KEY = "barcodeify.coinsRedeemed";
 const SCANNED_KEY = "barcodeify.coinsScanned"; // dedupe by barcode
+
+export interface CoinStats {
+  current: number;
+  earned: number;
+  redeemed: number;
+  valueInINR: number;
+}
 
 export function getCoins(): number {
   return Number(localStorage.getItem(COINS_KEY) || 0);
 }
 
-export function awardCoins(barcode: string, suitability: PersonalAdvice["suitability"], grade: string): number {
-  const scanned: string[] = JSON.parse(localStorage.getItem(SCANNED_KEY) || "[]");
+export function getCoinStats(): CoinStats {
+  const current = getCoins();
+  const earned = Number(localStorage.getItem(EARNED_KEY) || 0);
+  const redeemed = Number(localStorage.getItem(REDEEMED_KEY) || 0);
+  return {
+    current,
+    earned,
+    redeemed,
+    valueInINR: current * 0.5 // 10 coins = 5rs, so 1 coin = 0.5rs
+  };
+}
+
+export function awardCoins(barcode: string): number {
+  let scanned: string[] = [];
+  try {
+    const raw = localStorage.getItem(SCANNED_KEY);
+    if (raw) scanned = JSON.parse(raw);
+    if (!Array.isArray(scanned)) scanned = [];
+  } catch (e) {
+    console.error("Failed to parse scanned products:", e);
+    scanned = [];
+  }
+  
   if (scanned.includes(barcode)) return 0;
-  let award = 0;
-  if (suitability === "good") award += 10;
-  else if (suitability === "ok") award += 3;
-  if (["A", "B"].includes(grade)) award += 5;
-  if (award === 0) award = 1; // participation
-  const total = getCoins() + award;
-  localStorage.setItem(COINS_KEY, String(total));
+  
+  const award = 10; // Flat 10 coins per scan as requested
+  
+  const currentTotal = getCoins() + award;
+  const earnedTotal = Number(localStorage.getItem(EARNED_KEY) || 0) + award;
+  
+  localStorage.setItem(COINS_KEY, String(currentTotal));
+  localStorage.setItem(EARNED_KEY, String(earnedTotal));
   localStorage.setItem(SCANNED_KEY, JSON.stringify([...scanned, barcode]));
+  
   window.dispatchEvent(new CustomEvent("coinsUpdated"));
   return award;
+}
+
+export function redeemCoins(amount: number): boolean {
+  const current = getCoins();
+  if (current < amount || amount < 100) return false;
+  
+  const nextTotal = current - amount;
+  const redeemedTotal = Number(localStorage.getItem(REDEEMED_KEY) || 0) + amount;
+  
+  localStorage.setItem(COINS_KEY, String(nextTotal));
+  localStorage.setItem(REDEEMED_KEY, String(redeemedTotal));
+  
+  window.dispatchEvent(new CustomEvent("coinsUpdated"));
+  return true;
 }

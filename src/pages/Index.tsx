@@ -43,39 +43,51 @@ const Index = () => {
       }
 
       setProduct(productData);
-
-      const result = analyzeIngredients(productData.ingredients);
+      
+      const result = analyzeIngredients(productData.ingredients, productData.nutritionGrade);
       setAnalysis(result);
 
       const personalAdvice = personalizeProduct(profile, productData.ingredients, productData.nutriments);
       setAdvice(personalAdvice);
 
-      const earned = awardCoins(barcode, personalAdvice.suitability, productData.nutritionGrade);
+      const earned = awardCoins(barcode);
       if (earned > 0) toast.success(`+${earned} Healthy Coins`);
 
-      // Fetch alternatives in background
-      const alts = await fetchAlternatives(
+      toast.success(`Analyzed: ${productData.name}`);
+
+      // Auto-scroll to results immediately after data is set
+      setTimeout(() => {
+        const resultsSection = document.getElementById('results-view');
+        if (resultsSection) {
+          resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }, 100);
+
+      // Fetch alternatives in background to avoid blocking the UI
+      fetchAlternatives(
         productData.category,
         productData.nutritionGrade,
         {
           nutriments: productData.nutriments,
           ingredients: productData.ingredients,
           code: productData.code,
+          name: productData.name,
         }
-      );
-      if (alts.length >= 2) {
-        setAlternatives(alts);
-      } else {
-        const aiAlts = await fetchAISuggestedAlternatives(
-          productData.name,
-          productData.category,
-          productData.ingredients
-        );
-        setAlternatives([...alts, ...aiAlts]);
-      }
+      ).then(async (alts) => {
+        if (alts.length >= 2) {
+          setAlternatives(alts);
+        } else {
+          const aiAlts = await fetchAISuggestedAlternatives(
+            productData.name,
+            productData.category,
+            productData.ingredients
+          );
+          setAlternatives([...alts, ...aiAlts]);
+        }
+      });
 
-      toast.success(`Analyzed: ${productData.name}`);
-    } catch {
+    } catch (error) {
+      console.error("Scan error:", error);
       toast.error("Something went wrong. Please try again.");
     } finally {
       setIsLoading(false);
@@ -87,15 +99,17 @@ const Index = () => {
       <Navbar />
       <Hero />
       <BarcodeScanner onScan={handleScan} isLoading={isLoading} />
-      {product && analysis && (
-        <ProductView
-          product={product}
-          analysis={analysis}
-          alternatives={alternatives}
-          advice={advice}
-          hasProfile={Boolean(profile.allergies.length || profile.conditions.length || profile.dietary.length || profile.heightCm)}
-        />
-      )}
+      <div id="results-view" className="scroll-mt-20">
+        {product && analysis && (
+          <ProductView
+            product={product}
+            analysis={analysis}
+            alternatives={alternatives}
+            advice={advice}
+            hasProfile={Boolean(profile.allergies.length || profile.conditions.length || profile.dietary.length || profile.heightCm)}
+          />
+        )}
+      </div>
       {missingBarcode && !product && (
         <ContributeProduct
           barcode={missingBarcode}
