@@ -1,0 +1,133 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 140 25% 97%;
+    --foreground: 150 15% 12%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 150 15% 12%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 150 15% 12%;
+
+    --primary: 152 65% 32%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 140 30% 92%;
+    --secondary-foreground: 150 15% 12%;
+
+    --muted: 140 18% 92%;
+    --muted-foreground: 150 8% 42%;
+
+    --accent: 43 96% 52%;
+    --accent-foreground: 38 80% 20%;
+
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 140 18% 88%;
+    --input: 140 18% 88%;
+    --ring: 152 65% 32%;
+
+    --radius: 0.875rem;
+
+    /* Traffic light tokens */
+    --safe: 152 65% 32%;
+    --safe-light: 152 65% 95%;
+    --moderate: 43 96% 46%;
+    --moderate-light: 43 96% 94%;
+    --harmful: 0 72% 51%;
+    --harmful-light: 0 72% 95%;
+
+    /* Gradients */
+    --gradient-hero: linear-gradient(135deg, hsl(152 65% 32%) 0%, hsl(165 55% 26%) 100%);
+    --gradient-card: linear-gradient(180deg, hsl(0 0% 100%) 0%, hsl(140 25% 97%) 100%);
+    --gradient-score: conic-gradient(from 180deg, hsl(0 72% 51%), hsl(43 96% 52%), hsl(152 65% 32%));
+    --gradient-coin: linear-gradient(135deg, hsl(43 96% 52%) 0%, hsl(38 90% 40%) 100%);
+
+    /* Shadows */
+    --shadow-card: 0 4px 24px -4px hsl(150 15% 12% / 0.07), 0 1px 3px hsl(150 15% 12% / 0.04);
+    --shadow-card-hover: 0 12px 40px -6px hsl(152 65% 32% / 0.18), 0 2px 6px hsl(150 15% 12% / 0.06);
+    --shadow-hero: 0 24px 64px -16px hsl(152 65% 32% / 0.28);
+    --shadow-glow: 0 0 0 3px hsl(152 65% 32% / 0.15);
+    --shadow-coin: 0 4px 16px -2px hsl(43 96% 52% / 0.35);
+
+    --font-heading: 'Plus Jakarta Sans', sans-serif;
+    --font-body: 'DM Sans', sans-serif;
+
+    --sidebar-background: 0 0% 98%;
+    --sidebar-foreground: 240 5.3% 26.1%;
+    --sidebar-primary: 240 5.9% 10%;
+    --sidebar-primary-foreground: 0 0% 98%;
+    --sidebar-accent: 240 4.8% 95.9%;
+    --sidebar-accent-foreground: 240 5.9% 10%;
+    --sidebar-border: 220 13% 91%;
+    --sidebar-ring: 217.2 91.2% 59.8%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-family: var(--font-body);
+  }
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-heading);
+  }
+}
+
+/* Scan line animation */
+@keyframes scan-line {
+  0%   { top: 8%; }
+  50%  { top: 85%; }
+  100% { top: 8%; }
+}
+.animate-scan-line {
+  position: absolute;
+  animation: scan-line 2s ease-in-out infinite;
+}
+
+/* Coin burst */
+@keyframes coin-burst {
+  0%   { transform: scale(1); }
+  40%  { transform: scale(1.45); }
+  70%  { transform: scale(0.9); }
+  100% { transform: scale(1); }
+}
+.animate-coin-burst {
+  animation: coin-burst 0.55s cubic-bezier(.36,.07,.19,.97) both;
+}
+
+/* Pulse ring for scan button */
+@keyframes pulse-ring {
+  0%   { box-shadow: 0 0 0 0 hsl(152 65% 32% / 0.5); }
+  70%  { box-shadow: 0 0 0 18px hsl(152 65% 32% / 0); }
+  100% { box-shadow: 0 0 0 0 hsl(152 65% 32% / 0); }
+}
+.animate-pulse-ring {
+  animation: pulse-ring 2s ease-out infinite;
+}
+
+/* Traffic-light fill */
+@keyframes fill-bar {
+  from { width: 0%; }
+}
+
+/* Shine shimmer on cards */
+@keyframes shimmer {
+  from { background-position: -200% center; }
+  to   { background-position:  200% center; }
+}
+.shimmer {
+  background: linear-gradient(90deg, transparent 30%, hsl(0 0% 100% / 0.4) 50%, transparent 70%);
+  background-size: 200% auto;
+  animation: shimmer 1.8s linear infinite;
+}
